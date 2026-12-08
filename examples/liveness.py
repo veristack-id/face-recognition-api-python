@@ -1,45 +1,33 @@
-"""Face liveness: is this a real, present person, or a photo / screen / mask?
+"""Face liveness: is this a real, present person, or a photo, screen or mask?
 
-Usage: python examples/liveness.py [selfie.jpg ...]     (default: all liveness-*.jpg samples)
+Usage: python examples/liveness.py [selfie.jpg ...] [--threshold 0.7]
+       (default: every liveness-*.jpg sample)
 """
-import sys
+import argparse
 
 from _common import SAMPLES_DIR, client, image_arg, run, show
-from veristack import THRESHOLDS
+from veristack import capture_issues
+
+LABEL = {"live": "LIVE   ", "spoof": "SPOOF  ", "no_face": "NO FACE"}
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("images", nargs="*")
+    ap.add_argument("--threshold", type=float)
+    args = ap.parse_args()
+
     vs = client()
-    files = [image_arg(p) for p in sys.argv[1:]] or sorted(SAMPLES_DIR.glob("liveness-*.jpg"))
+    files = [image_arg(p) for p in args.images] or sorted(SAMPLES_DIR.glob("liveness-*.jpg"))
 
     for file in files:
-        res = vs.check_liveness(file)
+        res = vs.check_liveness(file, threshold=args.threshold)
         if len(files) == 1:
-            show("POST /liveness/check", res)
-
-        s = res.get("face_state") or {}
-        capture = [
-            label
-            for label, bad in (
-                ("not frontal", s.get("is_not_front")),
-                ("occluded", s.get("is_occluded")),
-                ("too small", s.get("is_small")),
-                ("at image edge", s.get("is_boundary_face")),
-                ("eyes closed", s.get("eye_closed")),
-                ("low quality", s.get("quality") == "Low"),
-                (str(s.get("luminance", "")).lower(), s.get("luminance") not in (None, "Normal")),
-            )
-            if bad
-        ]
-        faces = res.get("faces") or []
-        if not faces:
-            verdict, score = "NO FACE ", "  -  "
-        else:
-            live = faces[0]["liveness"]
-            verdict = "LIVE    " if live >= THRESHOLDS["liveness"] else "SPOOF   "
-            score = f"{live:.3f}"
-        note = f"retake? {', '.join(capture)}" if capture else ""
-        print(f"{verdict} {score}  {file.name:<26} {note}")
+            show("POST /face/liveness", res)
+        score = f"{res['score']:.3f}" if isinstance(res.get("score"), (int, float)) else "  -  "
+        retake = capture_issues(res.get("capture_checks"))
+        hint = f"retake? {', '.join(retake)}" if retake else ""
+        print(f"{LABEL.get(res['decision'], res['decision'])} {score}  {file.name:<26} {hint}")
 
 
 if __name__ == "__main__":

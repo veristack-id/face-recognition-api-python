@@ -1,43 +1,39 @@
-"""1:N face search: find the probe's face in the gallery built by enroll.py.
+"""1:N face search: who in the collection is this? Uses the largest face in the photo.
 
-Usage: python examples/search.py [probe.jpg] [--top 5]
-Cost: one /face/templates call (probe) + one /face/match call.
+Usage: python examples/search.py [probe.jpg] [--collection examples] [--top 5] [--threshold 0.67]
+Run examples/enroll.py first.
 """
 import argparse
-import json
-import sys
 
-from _common import OUT, client, image_arg, run
-from veristack import THRESHOLDS
-
-GALLERY = OUT / "gallery.json"
+from _common import client, image_arg, run, show
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("probe", nargs="?")
+    ap.add_argument("--collection", default="examples")
     ap.add_argument("--top", type=int, default=5)
+    ap.add_argument("--threshold", type=float)
+    ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
-    if not GALLERY.exists():
-        sys.exit("No gallery yet. Run: python examples/enroll.py")
-    gallery = json.loads(GALLERY.read_text())
     vs = client()
-    probe_file = image_arg(args.probe, "person-a-1.jpg")
+    probe = image_arg(args.probe, "person-a-2.jpg")
 
-    probe = vs.face_templates(probe_file)
-    if not probe.get("faces"):
-        raise SystemExit(f"No face found in {probe_file}")
-    if len(probe["faces"]) > 1:
-        print(f"({len(probe['faces'])} faces in probe, using the first)")
+    res = vs.search_faces(args.collection, probe, top_k=args.top, threshold=args.threshold)
+    if args.json:
+        show(f"POST /collections/{args.collection}/search", res)
 
-    sims = vs.match_faces(probe["faces"][0]["template"], [g["template"] for g in gallery])["similarities"]
-    ranked = sorted(zip(gallery, sims), key=lambda x: -x[1])[: args.top]
-
-    print(f"\nTop {len(ranked)} matches for {probe_file.name} (threshold {THRESHOLDS['similarity']}):")
-    for g, s in ranked:
-        hit = "MATCH" if s >= THRESHOLDS["similarity"] else "     "
-        print(f"  {hit}  {s:.4f}  {g['name']:<28} {g['id']}")
+    if res["decision"] == "no_face":
+        print(f"No face found in {probe.name}.")
+        return
+    print(f'\n{probe.name} against {res["searched_templates"]} template(s) in "{args.collection}" '
+          f'(threshold {res["policy"]["threshold"]}):')
+    if not res["candidates"]:
+        print("  no candidates")
+    for c in res["candidates"]:
+        print(f"  {'MATCH' if c['match'] else '     '}  {c['similarity']:.4f}  {c['subject_id']}")
+    print(f"\nDecision: {res['decision']}")
 
 
 if __name__ == "__main__":

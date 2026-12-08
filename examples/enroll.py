@@ -1,46 +1,49 @@
-"""Enroll faces for 1:N search: extract a template for each face and store it
-in out/gallery.json. Templates are reusable: search later without re-uploading images.
+"""Enroll faces into a collection for 1:N search and face login.
 
-Usage: python examples/enroll.py [image ...]            (default: all person-*.jpg samples)
-       python examples/enroll.py --name alice a.jpg     (label the entries)
-Cost: one /face/templates call per image.
+The collection stores face templates, never the images, and is private to your account.
+
+Usage: python examples/enroll.py [image ...] [--collection examples] [--subject user-1042] [--replace]
+  With no images, enrolls person-a-1.jpg, person-b.jpg and person-c.jpg as
+  person-a, person-b and person-c (person-a-2.jpg is kept back as a search probe).
+  Without --subject, the subject id comes from the file name.
+Cost: one enrollment per image.
 """
 import argparse
-import json
-from datetime import datetime, timezone
+import re
 
-from _common import OUT, SAMPLES_DIR, client, image_arg, run
+from _common import client, image_arg, run
+from veristack import VeristackError
 
-GALLERY = OUT / "gallery.json"
+
+def subject_from_file(path) -> str:
+    """person-a-1.jpg -> person-a. Use your own user ids, never names or emails."""
+    return re.sub(r"-\d+$", "", path.stem)
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--name")
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("images", nargs="*")
+    ap.add_argument("--collection", default="examples")
+    ap.add_argument("--subject")
+    ap.add_argument("--replace", action="store_true")
     args = ap.parse_args()
 
     vs = client()
-    files = [image_arg(p) for p in args.images] or sorted(SAMPLES_DIR.glob("person-*.jpg"))
-    gallery = json.loads(GALLERY.read_text()) if GALLERY.exists() else []
+    files = [image_arg(p) for p in (args.images or ["person-a-1.jpg", "person-b.jpg", "person-c.jpg"])]
+    name = args.collection
+
+    if vs.ensure_collection(name):
+        print(f'Created collection "{name}"')
 
     for file in files:
-        faces = vs.face_templates(file).get("faces", [])
-        for i, f in enumerate(faces):
-            gallery.append({
-                "id": f"{file.name}#{i}",
-                "name": args.name or file.stem,
-                "source": file.name,
-                "box": [f["x1"], f["y1"], f["x2"], f["y2"]],
-                "template": f["template"],
-                "enrolled_at": datetime.now(timezone.utc).isoformat(),
-            })
-        print(f"{file.name}: {len(faces)} face(s) enrolled")
-
-    OUT.mkdir(exist_ok=True)
-    GALLERY.write_text(json.dumps(gallery, indent=2))
-    print(f"\nGallery now has {len(gallery)} face(s) -> {GALLERY}")
-    print("Next: python examples/search.py <probe.jpg>")
+        subject = args.subject or subject_from_file(file)
+        try:
+            res = vs.enroll_face(name, subject, file, replace=args.replace or None)
+            print(f"OK    {file.name:<22} -> {res['subject_id']} ({res['templates_for_subject']} template(s))")
+        except VeristackError as e:
+            # 422 no_face: enrollment needs exactly one clear face in the image.
+            print(f"FAIL  {file.name:<22} {e.code or e.status}: {e}")
+    print(f"\nNext: python examples/search.py person-a-2.jpg --collection {name}")
 
 
 if __name__ == "__main__":

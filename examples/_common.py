@@ -41,20 +41,18 @@ def image_arg(arg: str | None, fallback: str | None = None) -> Path | None:
     return path.resolve()
 
 
-def _shorten(v, key=None):
+def _shorten(v):
     if isinstance(v, str) and len(v) > 120:
         return f"{v[:40]}... ({len(v)} chars)"
-    if key == "landmark_68" and isinstance(v, list):
-        return f"[{len(v)} points]"
     if isinstance(v, dict):
-        return {k: _shorten(x, k) for k, x in v.items()}
+        return {k: _shorten(x) for k, x in v.items()}
     if isinstance(v, list):
         return [_shorten(x) for x in v]
     return v
 
 
 def show(label: str, data) -> None:
-    """Print JSON with long base64 strings and landmark lists shortened."""
+    """Print JSON with long strings (base64) shortened."""
     print(f"\n=== {label} ===")
     print(json.dumps(_shorten(data), indent=2, ensure_ascii=False))
 
@@ -67,4 +65,6 @@ def run(main) -> None:
         print(f"\nAPI error {e.status}{f' ({e.code})' if e.code else ''}: {e}", file=sys.stderr)
         if isinstance(e.body, dict):
             print(json.dumps(e.body, indent=2), file=sys.stderr)
+        if e.request_id:
+            print(f"Request id: {e.request_id} (quote it if you contact support)", file=sys.stderr)
         sys.exit(1)

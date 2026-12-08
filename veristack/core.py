@@ -18,22 +18,38 @@ Image = Union[str, os.PathLike, bytes, BinaryIO]
 
 
 class VeristackError(Exception):
-    """Raised for any non-2xx response. ``body`` holds the parsed JSON error, when there is one."""
+    """Raised for any non-2xx response. ``body`` holds the parsed JSON error, when there is one.
+
+    Face and document endpoints answer ``{"error": {"code", "message"}, "request_id"}``;
+    synthetic document endpoints answer ``{"error": "code", "message"}``. Both are read here.
+    """
 
     def __init__(self, status: int, body: Any, path: str):
+        msg = None
         if isinstance(body, dict):
-            msg = body.get("message") or body.get("error") or f"HTTP {status}"
-        else:
-            msg = str(body) if body else f"HTTP {status}"
-        super().__init__(f"{path} -> {status}: {msg}")
+            err = body.get("error")
+            if isinstance(err, dict):
+                msg = err.get("message")
+            msg = msg or body.get("message") or (err if isinstance(err, str) else None)
+        elif body:
+            msg = str(body)
+        super().__init__(f"{path} -> {status}: {msg or f'HTTP {status}'}")
         self.status = status
         self.body = body
         self.path = path
 
     @property
     def code(self) -> str | None:
-        """The ``error`` code from the body, e.g. "insufficient_funds", "rate_limited"."""
-        return self.body.get("error") if isinstance(self.body, dict) else None
+        """The error code, e.g. "insufficient_funds", "rate_limited", "no_face"."""
+        if not isinstance(self.body, dict):
+            return None
+        err = self.body.get("error")
+        return err.get("code") if isinstance(err, dict) else err
+
+    @property
+    def request_id(self) -> str | None:
+        """The request id to quote when you report a problem, when the API sent one."""
+        return self.body.get("request_id") if isinstance(self.body, dict) else None
 
 
 def _file_tuple(image: Image) -> tuple[str, Any, str]:
@@ -72,9 +88,17 @@ class VeristackCore:
             raise VeristackError(res.status_code, data, path)
         return data
 
-    def multipart(self, path: str, files: Iterable[tuple[str, Image | None]]) -> Any:
-        """POST multipart/form-data. ``files`` is a list of (field, image) pairs; None images are skipped."""
-        parts = [(field, _file_tuple(img)) for field, img in files if img is not None]
+    def multipart(
+        self, path: str, files: Iterable[tuple[str, Image | None]], fields: dict[str, Any] | None = None
+    ) -> Any:
+        """POST multipart/form-data. ``files`` is a list of (field, image) pairs and ``fields``
+        a dict of plain form values; None images and values are skipped."""
+        parts: list[tuple[str, Any]] = [(field, _file_tuple(img)) for field, img in files if img is not None]
+        for key, value in (fields or {}).items():
+            if value is None:
+                continue
+            text = ("true" if value else "false") if isinstance(value, bool) else str(value)
+            parts.append((key, (None, text)))
         return self.request("POST", path, files=parts)
 
     def download(self, url: str) -> bytes:

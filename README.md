@@ -1,10 +1,10 @@
-# Face recognition API examples for Python: face matching, 1:N face search and liveness detection
+# Face recognition API examples for Python: face matching, 1:N face search, liveness and age screening
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white)
 [![API docs](https://img.shields.io/badge/docs-veristack.id-155737)](https://veristack.id/docs?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=badge#face)
 
-Runnable Python examples and a browser demo for the [Veristack face recognition API](https://veristack.id/apis/face-matching?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=intro). Compare two faces (1:1 face matching / face verification), find a face in a gallery (1:N face search with reusable face templates), and detect photo, screen and mask spoofs with face liveness detection. Python 3.9+, only `requests`.
+Runnable Python examples and a browser demo for the [Veristack face recognition API](https://veristack.id/apis/face-matching?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=intro). Compare two faces (1:1 face matching / face verification), enroll faces into a collection and search it (1:N face search) or log a user in with their face, detect photo, screen and mask spoofs with face liveness detection, and screen a selfie against a minimum age. Python 3.9+, only `requests`.
 
 **[Get an API key](https://veristack.id/get-api-key?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=quicklinks)** |
 **[API reference](https://veristack.id/docs?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=quicklinks#face)** |
@@ -13,10 +13,16 @@ Runnable Python examples and a browser demo for the [Veristack face recognition 
 
 | Endpoint | What it does | Client method |
 |---|---|---|
-| `POST /face/compare` | Similarity (0-1) between every face in two images | `compare_faces(a, b)`, `compare_faces_base64()` |
-| `POST /face/templates` | A reusable template for every face in one image | `face_templates(img)` |
-| `POST /face/match` | Compares one template with a list of templates | `match_faces(probe, gallery)` |
-| `POST /liveness/check` | Tells a live person from a photo, screen or mask | `check_liveness(img)`, `check_liveness_base64()` |
+| `POST /face/compare` | Match or no match for two photos, with the similarity of the best pair of faces | `compare_faces(a, b)`, `compare_faces_base64()` |
+| `POST /face/liveness` | Tells a live person from a printed photo, screen or mask | `check_liveness(img)`, `check_liveness_base64()` |
+| `POST /face/age` | Passes a selfie that is clearly over a minimum age, or asks for an ID check | `estimate_age(img, minimum_age=18)` |
+| `POST /collections` | Creates a collection of face templates (templates only, never images) | `create_collection(name)`, `ensure_collection(name)` |
+| `POST /collections/{name}/subjects` | Enrolls one face under your own subject id | `enroll_face(name, subject_id, img)` |
+| `POST /collections/{name}/search` | Finds the person in a collection (1:N) | `search_faces(name, img, top_k=5)` |
+| `POST /collections/{name}/subjects/{id}/verify` | Face login: checks a photo against one enrolled person | `verify_face(name, subject_id, img)` |
+
+Managing collections is free: `list_collections()`, `get_collection(name)`, `list_subjects(name)`,
+`delete_subject(name, id)` and `delete_collection(name)`.
 
 ## Setup
 
@@ -32,18 +38,23 @@ With no arguments, each script uses the photos in `samples/`.
 
 ```bash
 python examples/compare.py                              # same person, two photos
-python examples/compare.py id_portrait.jpg selfie.jpg
-
-python examples/enroll.py                               # templates for the samples -> out/gallery.json
-python examples/enroll.py --name alice alice1.jpg alice2.jpg
-python examples/search.py probe.jpg --top 5             # rank out/gallery.json against the probe
+python examples/compare.py id_photo.jpg selfie.jpg --threshold 0.75
 
 python examples/liveness.py                             # checks every liveness-*.jpg sample
-python examples/selfie_check.py selfie.jpg id_portrait.jpg   # liveness first, then match
+python examples/age.py selfie.jpg --minimum-age 21      # pass, or id_check
+
+python examples/enroll.py                               # person-a, person-b, person-c into "examples"
+python examples/enroll.py --subject user-1042 new-user.jpg
+python examples/search.py person-a-2.jpg                # who is this? ranked candidates
+python examples/face_login.py person-a person-a-2.jpg   # is this person-a?
+python examples/manage_collections.py                   # list collections; also: subjects, remove, delete
+
+python examples/selfie_check.py selfie.jpg id_photo.jpg # liveness first, then match
 ```
 
-`enroll.py` and `search.py` show what templates are for. You extract a template once and store
-it. Later searches only send the new probe image and one `/face/match` call.
+Enroll a face once, then search or verify against it as often as you like without sending the
+enrolled photos again. Use your own opaque ids (a user id) as subject ids, never names or emails.
+Pass `--collection <name>` to use a collection other than `examples`.
 
 ## Browser demo
 
@@ -51,34 +62,45 @@ it. Later searches only send the new probe image and one `/face/match` call.
 python web/server.py      # http://localhost:3041
 ```
 
-It has three tabs. **Compare** draws face boxes with scores and has a threshold slider.
-**Search** ranks a gallery against a probe. **Liveness** shows the score and a capture report.
-`web/server.py` uses only the standard library plus `requests`. It serves the page and forwards
-the four face endpoints, adding `X-API-Key` on the server, so the key never reaches the browser.
-The page itself (`web/public/`) is HTML and JavaScript, as browser code has to be.
+It has four tabs. **Compare** shows the decision and similarity and draws the matched face boxes.
+**Search 1:N** enrolls a set of photos into a collection and searches it with another photo.
+**Liveness** shows the decision, the score and the capture report. **Age** screens a selfie
+against a minimum age. `web/server.py` uses only the standard library plus `requests`. It serves
+the page and forwards only the face and collection endpoints, adding `X-API-Key` on the server,
+so the key never reaches the browser. The page itself (`web/public/`) is HTML and JavaScript, as
+browser code has to be.
 
 ## Using the client
 
 ```python
-from veristack import Veristack, VeristackError, THRESHOLDS, face_issues
+from veristack import Veristack, VeristackError, capture_issues
 
 vs = Veristack(api_key="...")
 try:
-    res = vs.compare_faces("id_portrait.jpg", "selfie.jpg")   # paths, bytes or file objects
-    same = any(r["similarity"] >= THRESHOLDS["similarity"] for r in res["results"])
-    retake = face_issues(res["faces2"][0])                     # e.g. ["head turned", "bad lighting"]
+    live = vs.check_liveness("selfie.jpg")                     # paths, bytes or file objects
+    retake = capture_issues(live["capture_checks"])            # e.g. ["move closer"]
+    cmp = vs.compare_faces("id_photo.jpg", "selfie.jpg")
+    passed = live["decision"] == "live" and cmp["decision"] == "match"
+
+    vs.ensure_collection("customers")
+    vs.enroll_face("customers", "user-1042", "user-1042.jpg")
+    candidates = vs.search_faces("customers", "probe.jpg")["candidates"]
 except VeristackError as e:
-    if e.status == 402:
-        print("Top up:", e.body.get("required_usd"))
+    if e.code == "insufficient_funds":                         # 402
+        print("Top up:", e.body["error"].get("required_usd"))
     else:
         raise
 ```
 
-## Notes
+## Reading the results
 
-- Suggested starting thresholds: similarity **0.67**, liveness **0.7**. The API returns scores, not decisions.
-- When a capture is poor (turned head, covered face, small face), ask for a new photo before you trust the score.
-- Errors: `401` means a bad key, `402` means the balance is too low, `502` means the engine is unreachable.
+- Every result has a `decision`, the `policy` that was applied (`threshold` and its `source`: `vendor_default`, `configured` or `request`) and `warnings`.
+- `/face/compare`: `match`, `no_match` or `no_face`. `missing` says which image had no face. `similarity` is the best pair across all faces in the two images.
+- `/face/liveness`: `live`, `spoof` or `no_face`. `capture_checks` can be `None`. When it reports a poor capture, ask for a new selfie instead of rejecting the person.
+- `/face/age`: `pass` (clearly above the minimum age, with a safety margin) or `id_check` (ask for a document). `estimated_age` is an estimate, never proof of age.
+- A photo without a face is not an error for compare, liveness and search: they return `200` with `decision: "no_face"`. Enrolling needs exactly one face; otherwise it fails with `422 no_face`.
+- The default thresholds (0.67 for matching, 0.7 for liveness) are not calibrated for your traffic. Pass your own `threshold` once you have test data.
+- Errors look like `{"error": {"code", "message"}, "request_id"}` and raise `VeristackError` with `.status`, `.code` and `.request_id`. `401` means a bad key, `402` a balance that is too low, `404` an unknown collection or subject, `409` a collection that already exists, and `503` an engine that can't serve the request right now. Failed requests are not charged.
 
 The `person-*.jpg` photos come from Wikimedia Commons under CC BY-SA. See `samples/ATTRIBUTION.txt`.
 

@@ -1,5 +1,5 @@
 """Veristack face API client."""
-from .client import THRESHOLDS, Veristack, face_issues
+from .client import Veristack, capture_issues, file_to_base64
 from .core import VeristackError
 
-__all__ = ["Veristack", "VeristackError", "THRESHOLDS", "face_issues"]
+__all__ = ["Veristack", "VeristackError", "capture_issues", "file_to_base64"]

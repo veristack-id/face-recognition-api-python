@@ -1,13 +1,13 @@
 [project]
 name = "veristack-face-recognition-api-python"
 version = "1.0.0"
-description = "Face recognition API examples: face matching (1:1), face search (1:N) and liveness detection with the Veristack API"
+description = "Face recognition API examples: face matching (1:1), face search (1:N) with collections, face login, liveness detection and age screening with the Veristack API"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Veristack" }]
 requires-python = ">=3.9"
 dependencies = ["requests>=2.28"]
-keywords = ["face-recognition", "face-matching", "face-verification", "face-search", "liveness-detection", "anti-spoofing", "kyc", "identity-verification", "veristack", "python", "api-client"]
+keywords = ["face-recognition", "face-matching", "face-verification", "face-search", "liveness-detection", "anti-spoofing", "face-login", "age-verification", "kyc", "identity-verification", "veristack", "python", "api-client"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "License :: OSI Approved :: MIT License",

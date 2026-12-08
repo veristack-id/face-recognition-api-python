@@ -30,7 +30,10 @@ BASE_URL = (os.environ.get("VERISTACK_BASE_URL") or "https://veristack.id/api/v1
 PORT = int(os.environ.get("PORT", "3041"))
 
 # Veristack paths the proxy forwards. Anything else gets a 404.
-ALLOWED = [re.compile(p) for p in [r"/face/(compare|templates|match)", r"/liveness/check"]]
+ALLOWED = [re.compile(p) for p in [
+    r"/face/(compare|liveness|age)",
+    r"/collections(/[A-Za-z0-9_-]{1,48}(/search|/subjects(/[^/]{1,128}(/verify)?)?)?)?",
+]]
 
 # Static mounts: URL prefix -> folder. "/" must be last.
 MOUNTS = [

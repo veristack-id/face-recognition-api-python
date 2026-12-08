@@ -7,25 +7,30 @@
 <link rel="stylesheet" href="common.css" />
 <style>
   .faces { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .faces canvas, canvas.one { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
-  .rank { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
-  .rank img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
+  .faces canvas { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+  img.one { max-width: 100%; max-height: 320px; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  .rank { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
   .bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 4px; }
   .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
   .bar.bad i { background: var(--bad); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .row .btn { margin: 0; }
+  fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 12px; margin: 14px 0 0; }
+  legend { font-weight: 600; font-size: 13px; padding: 0 4px; }
   input[type=range] { width: 100%; }
 </style>
 </head>
 <body>
 <header>
   <h1>Veristack | Face</h1>
-  <span>Face matching 1:1, face search 1:N and liveness. The browser calls a local proxy that adds your API key.</span>
+  <span>Face matching 1:1, face search 1:N, liveness and age screening. The browser calls a local proxy that adds your API key.</span>
 </header>
 
 <nav id="tabs">
   <button data-tab="compare" class="active">Compare 1:1</button>
   <button data-tab="search">Search 1:N</button>
   <button data-tab="liveness">Liveness</button>
+  <button data-tab="age">Age</button>
 </nav>
 
 <main>
@@ -33,14 +38,14 @@
   <section id="compare" class="active">
     <form class="card" id="compare-form">
       <h2>Compare two faces</h2>
-      <p class="hint"><code class="ep">POST /face/compare</code> Similarity 0-1 for every pair of faces.</p>
-      <label>Reference <small>e.g. the portrait on an ID</small></label>
-      <input type="file" name="file1" accept="image/*" required />
-      <div class="samples" data-for="file1"></div>
+      <p class="hint"><code class="ep">POST /face/compare</code> Match or no match, with the similarity of the best pair of faces.</p>
+      <label>Reference <small>e.g. the photo on an ID</small></label>
+      <input type="file" name="image1" accept="image/*" required />
+      <div class="samples" data-for="image1"></div>
       <label>Candidate <small>e.g. a selfie</small></label>
-      <input type="file" name="file2" accept="image/*" required />
-      <div class="samples" data-for="file2"></div>
-      <label>Threshold <small id="thr-val">0.67</small></label>
+      <input type="file" name="image2" accept="image/*" required />
+      <div class="samples" data-for="image2"></div>
+      <label>Threshold <small id="thr-val">0.67 (API default)</small></label>
       <input type="range" id="thr" min="0.3" max="0.95" step="0.01" value="0.67" />
       <button class="btn">Compare faces</button>
     </form>
@@ -49,32 +54,69 @@
 
   <!-- Search -->
   <section id="search">
-    <form class="card" id="search-form">
-      <h2>Find a face in a gallery</h2>
-      <p class="hint"><code class="ep">POST /face/templates</code> for each image, then one <code class="ep">POST /face/match</code>.</p>
-      <label>Probe <small>the face to look for</small></label>
-      <input type="file" name="probe" accept="image/*" required />
-      <div class="samples" data-for="probe"></div>
-      <label>Gallery <small>several images</small></label>
-      <input type="file" name="gallery" accept="image/*" multiple />
-      <button type="button" class="btn secondary small" id="gallery-samples" style="margin-top:6px">Use all sample photos</button>
-      <p class="hint" id="gallery-count" style="margin-top:6px"></p>
-      <button class="btn">Search</button>
-    </form>
-    <div class="card" id="search-out"><p class="hint">Ranked matches appear here.</p></div>
+    <div class="card">
+      <h2>Face search in a collection</h2>
+      <p class="hint">A collection stores face templates (never images) under your own subject ids. Enroll once, then search as often as you like.</p>
+      <label>Collection</label>
+      <input type="text" id="collection" value="web-demo" />
+
+      <form id="enroll-form">
+        <fieldset>
+          <legend>1. Enroll</legend>
+          <p class="hint"><code class="ep">POST /collections/{name}/subjects</code> One face per image. The subject id is the file name.</p>
+          <input type="file" name="gallery" accept="image/*" multiple />
+          <div class="row">
+            <button type="button" class="btn secondary small" id="gallery-samples">Use the sample photos</button>
+            <span class="hint" id="gallery-count" style="margin:0"></span>
+          </div>
+          <button class="btn">Enroll</button>
+        </fieldset>
+      </form>
+
+      <form id="search-form">
+        <fieldset>
+          <legend>2. Search</legend>
+          <p class="hint"><code class="ep">POST /collections/{name}/search</code> Uses the largest face in the photo.</p>
+          <input type="file" name="probe" accept="image/*" required />
+          <div class="samples" data-for="probe"></div>
+          <button class="btn">Search</button>
+        </fieldset>
+      </form>
+
+      <div class="row" style="margin-top:14px">
+        <button type="button" class="btn secondary small" id="list-subjects">List subjects</button>
+        <button type="button" class="btn secondary small" id="delete-collection">Delete collection</button>
+      </div>
+    </div>
+    <div class="card" id="search-out"><p class="hint">Enroll some photos, then search with another photo of one of them. With the samples, enroll the gallery and search with Photo 2.</p></div>
   </section>
 
   <!-- Liveness -->
   <section id="liveness">
     <form class="card" id="liveness-form">
       <h2>Face liveness</h2>
-      <p class="hint"><code class="ep">POST /liveness/check</code> A live person, or a printed photo, screen or mask?</p>
+      <p class="hint"><code class="ep">POST /face/liveness</code> A live person, or a printed photo, screen or mask?</p>
       <label>Selfie</label>
-      <input type="file" name="file" accept="image/*" required />
-      <div class="samples" data-for="file" data-set="liveness"></div>
+      <input type="file" name="image" accept="image/*" required />
+      <div class="samples" data-for="image" data-set="liveness"></div>
       <button class="btn">Check liveness</button>
     </form>
     <div class="card" id="liveness-out"><p class="hint">Results appear here.</p></div>
+  </section>
+
+  <!-- Age -->
+  <section id="age">
+    <form class="card" id="age-form">
+      <h2>Age screening</h2>
+      <p class="hint"><code class="ep">POST /face/age</code> Is the person clearly over the minimum age? If not, ask for an ID. An estimate, never proof of age.</p>
+      <label>Selfie</label>
+      <input type="file" name="image" accept="image/*" required />
+      <div class="samples" data-for="image"></div>
+      <label>Minimum age</label>
+      <input type="number" name="minimum_age" value="18" min="1" max="99" />
+      <button class="btn">Screen age</button>
+    </form>
+    <div class="card" id="age-out"><p class="hint">Results appear here.</p></div>
   </section>
 </main>
 
