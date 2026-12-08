@@ -1,0 +1,31 @@
+Sample face photos (person-*.jpg)
+
+All four are from Wikimedia Commons, resized for the web (person-c.jpg is also cropped).
+These adapted files are shared under the same license as the originals.
+person-a-1.jpg and person-a-2.jpg show the same person; person-b.jpg and person-c.jpg
+show two other people.
+
+person-a-1.jpg
+  "SXSW 2024 - Dev Patel 2 (cropped)" by Ariela Ortiz Barrantes, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:SXSW_2024_-_Dev_Patel_2_(cropped).jpg
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+person-a-2.jpg
+  "Dev Patel (29870651654)" by Gordon Correll, CC BY-SA 2.0
+  https://commons.wikimedia.org/wiki/File:Dev_Patel_(29870651654).jpg
+  https://creativecommons.org/licenses/by-sa/2.0/
+
+person-b.jpg
+  "Karen Gillan (34609339830) (cropped)" by Gage Skidmore, CC BY-SA 2.0
+  https://commons.wikimedia.org/wiki/File:Karen_Gillan_(34609339830)_(cropped).jpg
+  https://creativecommons.org/licenses/by-sa/2.0/
+
+person-c.jpg (cropped)
+  "Simu Liu (48469082216) cropped" by Gage Skidmore, CC BY-SA 2.0
+  https://commons.wikimedia.org/wiki/File:Simu_Liu_(48469082216)_cropped.jpg
+  https://creativecommons.org/licenses/by-sa/2.0/
+
+The photos are used only to demonstrate the API. The people shown are not affiliated with
+and do not endorse Veristack. The MIT license of this repository does not apply to these photos.
+
+The liveness-*.jpg samples are the sample images from the playground on veristack.id.

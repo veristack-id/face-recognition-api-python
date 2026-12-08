@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Veristack face demo</title>
+<link rel="stylesheet" href="common.css" />
+<style>
+  .faces { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .faces canvas, canvas.one { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+  .rank { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .rank img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 4px; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .bar.bad i { background: var(--bad); }
+  input[type=range] { width: 100%; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Veristack | Face</h1>
+  <span>Face matching 1:1, face search 1:N and liveness. The browser calls a local proxy that adds your API key.</span>
+</header>
+
+<nav id="tabs">
+  <button data-tab="compare" class="active">Compare 1:1</button>
+  <button data-tab="search">Search 1:N</button>
+  <button data-tab="liveness">Liveness</button>
+</nav>
+
+<main>
+  <!-- Compare -->
+  <section id="compare" class="active">
+    <form class="card" id="compare-form">
+      <h2>Compare two faces</h2>
+      <p class="hint"><code class="ep">POST /face/compare</code> Similarity 0-1 for every pair of faces.</p>
+      <label>Reference <small>e.g. the portrait on an ID</small></label>
+      <input type="file" name="file1" accept="image/*" required />
+      <div class="samples" data-for="file1"></div>
+      <label>Candidate <small>e.g. a selfie</small></label>
+      <input type="file" name="file2" accept="image/*" required />
+      <div class="samples" data-for="file2"></div>
+      <label>Threshold <small id="thr-val">0.67</small></label>
+      <input type="range" id="thr" min="0.3" max="0.95" step="0.01" value="0.67" />
+      <button class="btn">Compare faces</button>
+    </form>
+    <div class="card" id="compare-out"><p class="hint">Pick two images, or click the sample photos.</p></div>
+  </section>
+
+  <!-- Search -->
+  <section id="search">
+    <form class="card" id="search-form">
+      <h2>Find a face in a gallery</h2>
+      <p class="hint"><code class="ep">POST /face/templates</code> for each image, then one <code class="ep">POST /face/match</code>.</p>
+      <label>Probe <small>the face to look for</small></label>
+      <input type="file" name="probe" accept="image/*" required />
+      <div class="samples" data-for="probe"></div>
+      <label>Gallery <small>several images</small></label>
+      <input type="file" name="gallery" accept="image/*" multiple />
+      <button type="button" class="btn secondary small" id="gallery-samples" style="margin-top:6px">Use all sample photos</button>
+      <p class="hint" id="gallery-count" style="margin-top:6px"></p>
+      <button class="btn">Search</button>
+    </form>
+    <div class="card" id="search-out"><p class="hint">Ranked matches appear here.</p></div>
+  </section>
+
+  <!-- Liveness -->
+  <section id="liveness">
+    <form class="card" id="liveness-form">
+      <h2>Face liveness</h2>
+      <p class="hint"><code class="ep">POST /liveness/check</code> A live person, or a printed photo, screen or mask?</p>
+      <label>Selfie</label>
+      <input type="file" name="file" accept="image/*" required />
+      <div class="samples" data-for="file" data-set="liveness"></div>
+      <button class="btn">Check liveness</button>
+    </form>
+    <div class="card" id="liveness-out"><p class="hint">Results appear here.</p></div>
+  </section>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
