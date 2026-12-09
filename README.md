@@ -1,4 +1,4 @@
-# Face recognition API examples for Python: face matching, 1:N face search, liveness and age screening
+# Face recognition API client for Python: face verification, 1:N face search, liveness detection and age check
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white)
@@ -8,7 +8,9 @@
 
 **New to Veristack?** [Sign in with GitHub](https://veristack.id/api/v1/auth/github?source=gh-face-py&next=/account) and your API key and free starting balance are ready in your account.
 
-Runnable Python examples and a browser demo for the [Veristack face recognition API](https://veristack.id/apis/face-matching?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=intro). Compare two faces (1:1 face matching / face verification), enroll faces into a collection and search it (1:N face search) or log a user in with their face, detect photo, screen and mask spoofs with face liveness detection, and screen a selfie against a minimum age. Python 3.9+, only `requests`.
+Python 3.9+ client and runnable scripts for the [Veristack face recognition API](https://veristack.id/apis/face-matching?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=intro), built on `requests`. Call `compare_faces()` for 1:1 face matching between two photos, enroll faces into a collection with `enroll_face()` to get 1:N face search (`search_faces()`) and face login (`verify_face()`), block photo, screen and mask spoofs with `check_liveness()`, and screen a selfie against a minimum age with `estimate_age()`. A local browser demo is included.
+
+Looking for the Node.js version? See [face-recognition-api-javascript](https://github.com/veristack-ai/face-recognition-api-javascript).
 
 **[Get an API key](https://veristack.id/get-api-key?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=quicklinks)** |
 **[API reference](https://veristack.id/docs?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=quicklinks#face)** |
