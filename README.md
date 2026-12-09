@@ -6,7 +6,7 @@
 
 [![Sign in with GitHub to get a free API key](https://img.shields.io/badge/Free%20API%20key-Sign%20in%20with%20GitHub%20%E2%86%92-155737?style=for-the-badge&logo=github&logoColor=white)](https://veristack.id/api/v1/auth/github?source=gh-face-py&next=/account)
 
-**[Click here to sign in with GitHub and get your free API key →](https://veristack.id/api/v1/auth/github?source=gh-face-py&next=/account)**
+**New to Veristack?** [Sign in with GitHub](https://veristack.id/api/v1/auth/github?source=gh-face-py&next=/account) and your API key and free starting balance are ready in your account.
 
 Runnable Python examples and a browser demo for the [Veristack face recognition API](https://veristack.id/apis/face-matching?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=intro). Compare two faces (1:1 face matching / face verification), enroll faces into a collection and search it (1:N face search) or log a user in with their face, detect photo, screen and mask spoofs with face liveness detection, and screen a selfie against a minimum age. Python 3.9+, only `requests`.
 
@@ -30,7 +30,7 @@ Managing collections is free: `list_collections()`, `get_collection(name)`, `lis
 
 ## Setup
 
-Create a free account to get your API key and starting balance, then set it in `.env`.
+Get your API key from your [Veristack account](https://veristack.id/api/v1/auth/github?source=gh-face-py&next=/account) (sign in with GitHub), then set it in `.env`.
 
 ```bash
 python -m venv .venv && .venv\Scripts\activate      # macOS/Linux: source .venv/bin/activate
@@ -63,6 +63,8 @@ enrolled photos again. Use your own opaque ids (a user id) as subject ids, never
 Pass `--collection <name>` to use a collection other than `examples`.
 
 ## Browser demo
+
+The demo runs with your own key. If you do not have one yet, you can [get a free API key by signing in with GitHub](https://veristack.id/api/v1/auth/github?source=gh-face-py&next=/account).
 
 ```bash
 python web/server.py      # http://localhost:3041
@@ -133,3 +135,5 @@ The `person-*.jpg` photos come from Wikimedia Commons under CC BY-SA. See `sampl
 [Veristack](https://veristack.id/?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=about) provides developer APIs for face recognition, face liveness,
 ID document verification and synthetic test documents, all behind one API key.
 Questions or integration help: [veristack.id](https://veristack.id/?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=contact).
+
+Ready to build? [Get your free API key with GitHub](https://veristack.id/api/v1/auth/github?source=gh-face-py&next=/account) and run the examples above.
