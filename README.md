@@ -127,8 +127,12 @@ The `person-*.jpg` photos come from Wikimedia Commons under CC BY-SA. See `sampl
 ## Other Veristack examples
 
 - [Face recognition (JavaScript)](https://github.com/veristack-ai/face-recognition-api-javascript)
+- [Face liveness (JavaScript)](https://github.com/veristack-ai/face-liveness-api-javascript)
+- [Face liveness (Python)](https://github.com/veristack-ai/face-liveness-api-python)
 - [ID document verification (JavaScript)](https://github.com/veristack-ai/id-document-verification-api-javascript)
 - [ID document verification (Python)](https://github.com/veristack-ai/id-document-verification-api-python)
+- [Document liveness (JavaScript)](https://github.com/veristack-ai/document-liveness-api-javascript)
+- [Document liveness (Python)](https://github.com/veristack-ai/document-liveness-api-python)
 - [Synthetic test documents (JavaScript)](https://github.com/veristack-ai/synthetic-test-documents-api-javascript)
 - [Synthetic test documents (Python)](https://github.com/veristack-ai/synthetic-test-documents-api-python)
 
