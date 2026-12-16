@@ -1,12 +1,11 @@
 # Face recognition API client for Python: face verification, 1:N face search, liveness detection and age check
 
+[![CI](https://github.com/veristack-id/face-recognition-api-python/actions/workflows/ci.yml/badge.svg)](https://github.com/veristack-id/face-recognition-api-python/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white)
 [![API docs](https://img.shields.io/badge/docs-veristack.id-155737)](https://veristack.id/docs?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=badge#face)
 
 [![Sign in with GitHub to get a free API key](https://img.shields.io/badge/Free%20API%20key-Sign%20in%20with%20GitHub%20%E2%86%92-155737?style=for-the-badge&logo=github&logoColor=white)](https://veristack.id/api/v1/auth/github?source=gh-face-py&next=/account)
-
-**New to Veristack?** [Sign in with GitHub](https://veristack.id/api/v1/auth/github?source=gh-face-py&next=/account) and your API key and free starting balance are ready in your account.
 
 Python 3.9+ client and runnable scripts for the [Veristack face recognition API](https://veristack.id/apis/face-matching?utm_source=github&utm_medium=readme&utm_campaign=face-recognition-api-python&utm_content=intro), built on `requests`. Call `compare_faces()` for 1:1 face matching between two photos, enroll faces into a collection with `enroll_face()` to get 1:N face search (`search_faces()`) and face login (`verify_face()`), block photo, screen and mask spoofs with `check_liveness()`, and screen a selfie against a minimum age with `estimate_age()`. A local browser demo is included.
 
@@ -66,7 +65,7 @@ Pass `--collection <name>` to use a collection other than `examples`.
 
 ## Browser demo
 
-The demo runs with your own key. If you do not have one yet, you can [get a free API key by signing in with GitHub](https://veristack.id/api/v1/auth/github?source=gh-face-py&next=/account).
+The demo runs with your own API key, read from `.env`.
 
 ```bash
 python web/server.py      # http://localhost:3041
